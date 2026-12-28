@@ -1,28 +1,39 @@
 # Gauntlet: Dark Legacy HD
 
-A free fan upgrade for the GameCube version of Gauntlet: Dark Legacy, played in the [Dolphin](https://dolphin-emu.org) emulator.
+A free fan upgrade for Gauntlet: Dark Legacy on the GameCube. It's sharper, smoother and easier to play together. You play it on a Windows PC with the [Dolphin](https://dolphin-emu.org) emulator and your own copy of the game.
 
-**Pictures, before and after, and the download: [gauntlet.areallybadsn.fyi](https://gauntlet.areallybadsn.fyi)**
+**[Download for Windows](https://gauntlet.areallybadsn.fyi/#get)** | **[More pictures](https://gauntlet.areallybadsn.fyi/#features)** | **[Join the Discord](https://discord.gg/KUNpmUxbtj)**
 
-This project holds the source code. It has no game files, no videos and no textures.
+| | Before | After |
+|---|---|---|
+| **Videos** | ![A dwarf in the original video: blocky and blurry](https://gauntlet.areallybadsn.fyi/img/dwarf_0.jpg) | ![The same dwarf in the new video: clean edges and fine detail](https://gauntlet.areallybadsn.fyi/img/dwarf_1.jpg) |
+| **Levels** | ![A bookshelf in the original level: too blurry to see the books](https://gauntlet.areallybadsn.fyi/img/wall_0.jpg) | ![The same bookshelf now: every book is clear](https://gauntlet.areallybadsn.fyi/img/wall_1.jpg) |
 
-## What it does
+## What's better
 
-- 60 pictures a second with the right timing for traps and monsters
-- True widescreen from the first screen
-- Sharper videos and levels, rounder heroes and monsters
-- Surround sound without crackling, and both sides of the music
-- Join in the middle of a level, and come back after you fall
-- Saving in the background
-- Thirteen old bugs fixed: see [docs/bugs.md](docs/bugs.md)
+- **60 FPS** instead of 30, with the right timing for traps and monsters
+- **True widescreen** from the first screen
+- **Sharper picture:** upscaled videos, clearer levels, rounder heroes and monsters
+- **Better sound:** surround, no crackling, and both sides of the music
+- **Easier together:** join in the middle of a level, and come back after you fall
+- **Saves for you:** after your first save, each time you return to the tower
+- **Thirteen old bugs fixed:** [see the list](docs/bugs.md)
 
-It only works with the USA version, revision 1 (game ID GUNE5D).
+## How to play
 
-## Just want to play?
+1. Get [Dolphin](https://dolphin-emu.org/download/).
+2. Have a disc image of your own copy ready: GameCube, USA version, revision 1 (game ID GUNE5D). Other versions don't work.
+3. Run the [installer](https://gauntlet.areallybadsn.fyi/#get). It looks for Dolphin and your game by itself, and it never changes your original game.
 
-Use the installer from the [website](https://gauntlet.areallybadsn.fyi). You need Dolphin and a disc image of your own copy of the game.
+This project holds only the source code. It has no game files, no videos and no textures.
 
-## What is where
+## Found a bug or have an idea?
+
+[Tell me here](https://github.com/AreallyBadSN/gauntlet-dark-legacy-hd/issues/new/choose) or on [Discord](https://discord.gg/KUNpmUxbtj). For a bug, please say which level and hero, how many players, and which version of Dolphin.
+
+## For developers
+
+### What is where
 
 | Folder | What it holds | Written in |
 |---|---|---|
@@ -33,7 +44,7 @@ Use the installer from the [website](https://gauntlet.areallybadsn.fyi). You nee
 | `website` | The page and the download program | HTML, JavaScript |
 | `docs` | The bug list and technical notes | |
 
-## Build the game changes
+### Build the game changes
 
 You need Linux with `clang`, `lld`, `llvm`, `binutils-powerpc-linux-gnu`, `curl` and Python 3 with `capstone`. You also need `main.dol` from your own disc.
 
@@ -44,10 +55,6 @@ You need Linux with `clang`, `lld`, `llvm`, `binutils-powerpc-linux-gnu`, `curl`
 The result is `build/GUNE5D.ini`. The script downloads the list of function names from the decompilation project (see Credits).
 
 The tools in `tools` were written for one computer and still have placeholders for their folders (`@ROOT@`, `@WORK@`). They are here to show how it was done, and need some work before they run elsewhere.
-
-## Found a bug?
-
-Open an issue. Please say which level and hero, how many players, and which version of Dolphin.
 
 ## Credits
 
