@@ -1,0 +1,16 @@
+AnimateTree = 0x8000EB70;
+CalcTexScroll = 0x80018D00;
+DoAnimateTreeFrame = 0x8001101C;
+DoAnimation = 0x8000F2D8;
+DoObjAnimation = 0x80018E98;
+DoTexModSeqSub = 0x800189DC;
+DoTexModSub_body = 0x800187D4;
+GetAnimAngXYZVal = 0x8000F7F4;
+MBTreeSetAlpha = 0x800BA6C0;
+MBTreeSetUVScaleAdd = 0x800BA1BC;
+len_done = 0x8000F0E4;
+len_run = 0x8000F150;
+len_store = 0x8000F160;
+pbDrawObject = 0x800C38C0;
+vec3Div__FR4vec3R4vec3f = 0x800AE7F8;
+SECTIONS { . = 0x800DFA98; .text : { *(.text .text.*) *(.rodata .rodata.*) *(.data .data.* .sdata .sdata.*) *(.bss .bss.* .sbss .sbss.*) } /DISCARD/ : { *(.comment) *(.note*) *(.gnu*) *(.eh_frame*) } }

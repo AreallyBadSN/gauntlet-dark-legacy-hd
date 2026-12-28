@@ -1,0 +1,11 @@
+DrawTextKeepScale = 0x800209BC;
+gPlayers = 0x80275AE0;
+lbl_80122ED0 = 0x80122ED0;
+lbl_80122F40 = 0x80122F40;
+lbl_802897D0 = 0x802897D0;
+lbl_803448A0_ = 0x803448A0;
+lbl_803448A4_ = 0x803448A4;
+lbl_80344C14_ = 0x80344C14;
+sprintf = 0x800C9BD0;
+text_on = 0x800B61AC;
+SECTIONS { . = 0x8000B000; .text : { *(.text .text.*) *(.rodata .rodata.*) *(.data .data.* .sdata* .bss .bss.* .sbss*) } /DISCARD/ : { *(.comment) *(.note*) *(.gnu*) *(.eh_frame*) } }

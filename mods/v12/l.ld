@@ -1,0 +1,16 @@
+AudioCursorV = 0x8009D458;
+DrawGlowText = 0x8001EBCC;
+DrawTextKeepScale = 0x800209BC;
+MBNewTempBlit = 0x800B3604;
+do_optmenu = 0x800726A8;
+gGameMode_ = 0x8034477C;
+gPlayers = 0x80275AE0;
+init_inventory_panel = 0x8006C5DC;
+init_panel_blits = 0x8006C60C;
+init_player_select = 0x800907B4;
+lbl_80121688 = 0x80121688;
+lbl_80344C0C_ = 0x80344C0C;
+lbl_80344E48_ = 0x80344E48;
+new_ctrl = 0x80031594;
+player_sumner_desc_ = 0x80343D6C;
+SECTIONS { . = 0x80006A00; .text : { *(.text .text.*) *(.rodata .rodata.*) *(.data .data.* .sdata* .bss .bss.* .sbss*) } /DISCARD/ : { *(.comment) *(.note*) *(.gnu*) *(.eh_frame*) } }

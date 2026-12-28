@@ -1,0 +1,10 @@
+DCFlushRangeNoSync = 0x80105B78;
+ch_info = 0x802F5F6C;
+lbl_8034520C = 0x8034520C;
+mix = 0x80102F0C;
+sVoice = 0x8024CDC8;
+sndDbTable = 0x8023AF70;
+sndPanCurve = 0x8023B8FC;
+sndVoice = 0x80341730;
+sndVolCurve = 0x8023B6FC;
+SECTIONS { . = 0x80006A00; .text : { *(.text .text.*) *(.rodata .rodata.*) *(.data .data.* .sdata* .bss .bss.* .sbss*) } /DISCARD/ : { *(.comment) *(.note*) *(.gnu*) *(.eh_frame*) } }
