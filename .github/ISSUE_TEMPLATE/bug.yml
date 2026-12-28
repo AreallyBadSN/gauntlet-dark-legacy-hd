@@ -1,0 +1,24 @@
+name: Something is wrong
+description: Tell me about a bug in the game or the installer
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: If you have a picture or a short video, drag it in here.
+    validations:
+      required: true
+  - type: input
+    id: level
+    attributes:
+      label: Which level?
+  - type: input
+    id: players
+    attributes:
+      label: Which hero, and how many players?
+  - type: input
+    id: dolphin
+    attributes:
+      label: Which version of Dolphin?
+      description: You can see it in the title bar of Dolphin's window.
