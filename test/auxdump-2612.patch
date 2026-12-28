@@ -1,0 +1,26 @@
+--- a/Source/Core/Core/HW/DSPHLE/UCodes/AX.cpp
++++ b/Source/Core/Core/HW/DSPHLE/UCodes/AX.cpp
+@@ -513,6 +513,23 @@
+ 
+   // First, we need to send the contents of our AUX buffers to the CPU.
+   auto& memory = m_dsphle->GetSystem().GetMemory();
++  static FILE* const auxf = [] {
++    const char* n = getenv("AUXDUMP");
++    return n ? fopen(n, "wb") : nullptr;
++  }();
++  if (auxf && write_addr)
++  {
++    if (aux_id == 0)
++    {
++      const u32 duck = memory.Read_U32(0x0034520C);
++      fwrite(&duck, 4, 1, auxf);
++      fwrite(m_samples_main_left, 4, 160, auxf);
++      fwrite(m_samples_main_right, 4, 160, auxf);
++      fwrite(m_samples_main_surround, 4, 160, auxf);
++    }
++    for (const int* buffer : buffers)
++      fwrite(buffer, 4, 160, auxf);
++  }
+   if (write_addr)
+   {
+     for (auto& buffer : buffers)

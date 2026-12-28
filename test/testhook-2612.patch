@@ -1,0 +1,100 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index f07f69765f..daf9c64efd 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -513,7 +513,6 @@ endif()
+ if(ENABLE_EGL)
+   find_package(EGL)
+   if(EGL_FOUND)
+-    add_definitions(-DHAVE_EGL=1)
+     message(STATUS "EGL OpenGL interface enabled")
+   else()
+     message(WARNING "EGL support enabled but not found. This build will not support EGL.")
+diff --git a/Source/Core/Common/CMakeLists.txt b/Source/Core/Common/CMakeLists.txt
+index 1526eed264..cc6f72b170 100644
+--- a/Source/Core/Common/CMakeLists.txt
++++ b/Source/Core/Common/CMakeLists.txt
+@@ -291,6 +291,7 @@ target_sources(common PRIVATE
+ )
+ 
+ if(ENABLE_EGL AND EGL_FOUND)
++  set_source_files_properties(GL/GLContext.cpp PROPERTIES COMPILE_DEFINITIONS HAVE_EGL=1)
+   target_sources(common PRIVATE
+     GL/GLInterface/EGL.cpp
+     GL/GLInterface/EGL.h
+diff --git a/Source/Core/Core/CMakeLists.txt b/Source/Core/Core/CMakeLists.txt
+index 93102fa0b9..634a5177ba 100644
+--- a/Source/Core/Core/CMakeLists.txt
++++ b/Source/Core/Core/CMakeLists.txt
+@@ -238,6 +238,8 @@ add_library(core
+   HW/GCMemcard/GCMemcardUtils.cpp
+   HW/GCMemcard/GCMemcardUtils.h
+   HW/GCPad.cpp
++  TestHook.cpp
++  TestHook.h
+   HW/GCPad.h
+   HW/GCPadEmu.cpp
+   HW/GCPadEmu.h
+diff --git a/Source/Core/Core/Core.cpp b/Source/Core/Core/Core.cpp
+index fc614fd24c..17d4f4416f 100644
+--- a/Source/Core/Core/Core.cpp
++++ b/Source/Core/Core/Core.cpp
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
+ #include "Core/Core.h"
++#include "Core/TestHook.h"
+ 
+ #include <algorithm>
+ #include <atomic>
+@@ -872,6 +873,7 @@ void Callback_FramePresented(const PresentInfo& present_info)
+ // Called from VideoInterface::Update (CPU thread) at emulated field boundaries
+ void Callback_NewField(Core::System& system)
+ {
++  TestHook::OnField(system);
+   if (s_frame_step)
+   {
+     // To ensure that s_stop_frame_step is up to date, wait for the GPU thread queue to empty,
+diff --git a/Source/Core/Core/HW/GCPad.cpp b/Source/Core/Core/HW/GCPad.cpp
+index 188882c58a..3ef6f7ff53 100644
+--- a/Source/Core/Core/HW/GCPad.cpp
++++ b/Source/Core/Core/HW/GCPad.cpp
+@@ -5,6 +5,7 @@
+ 
+ #include "Common/Common.h"
+ #include "Core/HW/GCPadEmu.h"
++#include "Core/TestHook.h"
+ #include "InputCommon/ControllerEmu/ControlGroup/ControlGroup.h"
+ #include "InputCommon/GCPadStatus.h"
+ #include "InputCommon/InputConfig.h"
+@@ -55,6 +56,8 @@ bool IsInitialized()
+ 
+ GCPadStatus GetStatus(int pad_num)
+ {
++  if (TestHook::g_pad_active)
++    return TestHook::g_pads[pad_num & 3];
+   return static_cast<GCPad*>(s_config.GetController(pad_num))->GetInput();
+ }
+ 
+diff --git a/Source/Core/DolphinNoGUI/PlatformHeadless.cpp b/Source/Core/DolphinNoGUI/PlatformHeadless.cpp
+index 9bf3383032..7a647e81c7 100644
+--- a/Source/Core/DolphinNoGUI/PlatformHeadless.cpp
++++ b/Source/Core/DolphinNoGUI/PlatformHeadless.cpp
+@@ -6,6 +6,7 @@
+ 
+ #include "Core/Core.h"
+ #include "Core/System.h"
++#include "Core/TestHook.h"
+ #include "DolphinNoGUI/Platform.h"
+ 
+ namespace
+@@ -30,7 +31,8 @@ void PlatformHeadless::MainLoop()
+   {
+     UpdateRunningFlag();
+     Core::HostDispatchJobs(Core::System::GetInstance());
+-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
++    TestHook::HostPoll(Core::System::GetInstance());
++    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+   }
+ }
+ 

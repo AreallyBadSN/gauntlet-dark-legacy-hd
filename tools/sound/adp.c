@@ -1,0 +1,2 @@
+#include <stdint.h>
+int dec(const uint8_t*s,int nbytes,const int16_t*c,int16_t*out,int max){int y1=0,y2=0,n=0;for(int f=0;f+1<nbytes&&n<max;f+=8){int h=s[f],sc=1<<(h&15),p=(h>>4)&7;int a=c[2*p],b=c[2*p+1];for(int i=0;i<14&&n<max;i++){int by=f+1+i/2;if(by>=nbytes)return n;int nb=(i&1)?s[by]&15:s[by]>>4;if(nb>7)nb-=16;int v=((nb*sc)<<11)+1024+a*y1+b*y2;v>>=11;if(v>32767)v=32767;if(v<-32768)v=-32768;y2=y1;y1=v;out[n++]=v;}}return n;}

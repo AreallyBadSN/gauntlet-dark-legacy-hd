@@ -1,0 +1,275 @@
+--- a/Source/Core/Core/TestHook.cpp
++++ b/Source/Core/Core/TestHook.cpp
+@@ -21,6 +21,9 @@
+ #include "Core/State.h"
+ #include "Core/System.h"
+ 
++extern unsigned long long g_stat_total[12];
++extern unsigned long long g_flush_count[0x400];
++
+ namespace TestHook
+ {
+ bool g_pad_active = false;
+@@ -174,6 +177,17 @@
+       g_pad_active = true;
+       Send("ok");
+     }
++    else if (c == "stats")
++    {
++      std::string o;
++      for (int i = 0; i < 11; i++)
++        o += std::to_string(g_stat_total[i]) + " ";
++      o += "|";
++      for (int i = 0; i < 0x400; i++)
++        if (g_flush_count[i])
++          o += " " + std::to_string(i) + ":" + std::to_string(g_flush_count[i]);
++      Send(o);
++    }
+     else if (c == "watch")
+     {
+       s_watch.clear();
+--- a/Source/Core/VideoCommon/BPStructs.cpp
++++ b/Source/Core/VideoCommon/BPStructs.cpp
+@@ -52,6 +52,7 @@
+   bpmem.bpMask = 0xFFFFFF;
+ }
+ 
++extern int g_flush_reason;
+ static void BPWritten(PixelShaderManager& pixel_shader_manager, XFStateManager& xf_state_manager,
+                       GeometryShaderManager& geometry_shader_manager, const BPCmd& bp,
+                       int cycles_into_future)
+@@ -90,7 +91,9 @@
+     }
+   }
+ 
++  g_flush_reason = bp.address;
+   FlushPipeline();
++  g_flush_reason = 0x3ff;
+ 
+   ((u32*)&bpmem)[bp.address] = bp.newvalue;
+ 
+--- a/Source/Core/VideoCommon/Statistics.cpp
++++ b/Source/Core/VideoCommon/Statistics.cpp
+@@ -25,8 +25,20 @@
+ 
+ static bool clear_scissors;
+ 
++unsigned long long g_stat_total[12];
+ void Statistics::ResetFrame()
+ {
++  g_stat_total[0]++;
++  g_stat_total[1] += this_frame.num_draw_calls;
++  g_stat_total[2] += this_frame.num_prims;
++  g_stat_total[3] += this_frame.num_vertices_loaded;
++  g_stat_total[4] += this_frame.num_bp_loads;
++  g_stat_total[5] += this_frame.num_cp_loads;
++  g_stat_total[6] += this_frame.num_xf_loads;
++  g_stat_total[7] += this_frame.bytes_vertex_streamed;
++  g_stat_total[8] += this_frame.bytes_index_streamed;
++  g_stat_total[9] += this_frame.bytes_uniform_streamed;
++  g_stat_total[10] += this_frame.num_primitive_joins;
+   this_frame = {};
+   clear_scissors = true;
+   if (scissors.size() > 1)
+--- a/Source/Core/VideoCommon/VertexLoaderManager.cpp
++++ b/Source/Core/VideoCommon/VertexLoaderManager.cpp
+@@ -33,6 +33,8 @@
+ #include "VideoCommon/VideoConfig.h"
+ #include "VideoCommon/XFMemory.h"
+ 
++extern int g_flush_reason;
++
+ namespace VertexLoaderManager
+ {
+ // Used by zfreeze
+@@ -421,7 +423,9 @@
+     if (loader->m_native_vertex_format != s_current_vtx_fmt ||
+         loader->m_native_components != g_current_components) [[unlikely]]
+     {
++      g_flush_reason = 0x300;
+       g_vertex_manager->Flush();
++      g_flush_reason = 0x3ff;
+ 
+       s_current_vtx_fmt = loader->m_native_vertex_format;
+       g_current_components = loader->m_native_components;
+--- a/Source/Core/VideoCommon/VertexManagerBase.cpp
++++ b/Source/Core/VideoCommon/VertexManagerBase.cpp
+@@ -43,6 +43,9 @@
+ #include "VideoCommon/XFMemory.h"
+ #include "VideoCommon/XFStateManager.h"
+ 
++unsigned long long g_flush_count[0x400];
++int g_flush_reason = 0x3ff;
++
+ std::unique_ptr<VertexManagerBase> g_vertex_manager;
+ 
+ using OpcodeDecoder::Primitive;
+@@ -159,7 +162,7 @@
+                                          primitive_from_gx[primitive];
+   if (m_current_primitive_type != new_primitive_type) [[unlikely]]
+   {
+-    Flush();
++    { g_flush_reason = 800; Flush(); g_flush_reason = 0x3ff; }
+ 
+     // Have to update the rasterization state for point/line cull modes.
+     m_current_primitive_type = new_primitive_type;
+@@ -173,7 +176,7 @@
+   if (!m_is_flushed && (count > remaining_index_generator_indices || count > remaining_indices ||
+                         needed_vertex_bytes > GetRemainingSize())) [[unlikely]]
+   {
+-    Flush();
++    { g_flush_reason = 801; Flush(); g_flush_reason = 0x3ff; }
+   }
+ 
+   m_cull_all = cullall;
+@@ -439,6 +442,7 @@
+ {
+   if (m_is_flushed)
+     return;
++  g_flush_count[g_flush_reason & 0x3ff]++;
+ 
+   m_is_flushed = true;
+ 
+@@ -670,7 +674,7 @@
+   if (p.IsReadMode())
+   {
+     // Flush old vertex data before loading state.
+-    Flush();
++    { g_flush_reason = 802; Flush(); g_flush_reason = 0x3ff; }
+   }
+ 
+   p.Do(m_zslope);
+--- a/Source/Core/VideoCommon/XFStructs.cpp
++++ b/Source/Core/VideoCommon/XFStructs.cpp
+@@ -22,9 +22,12 @@
+ #include "VideoCommon/XFMemory.h"
+ #include "VideoCommon/XFStateManager.h"
+ 
++
++extern int g_flush_reason;
++#define FLUSHR(n) do { g_flush_reason = n; g_vertex_manager->Flush(); g_flush_reason = 0x3ff; } while (0)
+ static void XFMemWritten(XFStateManager& xf_state_manager, u32 transferSize, u32 baseAddress)
+ {
+-  g_vertex_manager->Flush();
++  FLUSHR(257);
+   xf_state_manager.InvalidateXFRange(baseAddress, baseAddress + transferSize);
+ }
+ 
+@@ -62,7 +65,7 @@
+ 
+     case XFMEM_SETNUMCHAN:
+       if (xfmem.numChan.numColorChans != (value & 3))
+-        g_vertex_manager->Flush();
++        FLUSHR(258);
+       xf_state_manager.SetLightingConfigChanged();
+       break;
+ 
+@@ -72,7 +75,7 @@
+       u8 chan = address - XFMEM_SETCHAN0_AMBCOLOR;
+       if (xfmem.ambColor[chan] != value)
+       {
+-        g_vertex_manager->Flush();
++        FLUSHR(259);
+         xf_state_manager.SetMaterialColorChanged(chan);
+       }
+       break;
+@@ -84,7 +87,7 @@
+       u8 chan = address - XFMEM_SETCHAN0_MATCOLOR;
+       if (xfmem.matColor[chan] != value)
+       {
+-        g_vertex_manager->Flush();
++        FLUSHR(260);
+         xf_state_manager.SetMaterialColorChanged(chan + 2);
+       }
+       break;
+@@ -95,13 +98,13 @@
+     case XFMEM_SETCHAN0_ALPHA:  // Channel Alpha
+     case XFMEM_SETCHAN1_ALPHA:
+       if (((u32*)&xfmem)[address] != (value & 0x7fff))
+-        g_vertex_manager->Flush();
++        FLUSHR(261);
+       xf_state_manager.SetLightingConfigChanged();
+       break;
+ 
+     case XFMEM_DUALTEX:
+       if (xfmem.dualTexTrans.enabled != bool(value & 1))
+-        g_vertex_manager->Flush();
++        FLUSHR(262);
+       xf_state_manager.SetTexMatrixInfoChanged(-1);
+       break;
+ 
+@@ -120,7 +123,7 @@
+     case XFMEM_SETVIEWPORT + 3:
+     case XFMEM_SETVIEWPORT + 4:
+     case XFMEM_SETVIEWPORT + 5:
+-      g_vertex_manager->Flush();
++      FLUSHR(263);
+       xf_state_manager.SetViewportChanged();
+       system.GetPixelShaderManager().SetViewportChanged();
+       system.GetGeometryShaderManager().SetViewportChanged();
+@@ -133,14 +136,14 @@
+     case XFMEM_SETPROJECTION + 4:
+     case XFMEM_SETPROJECTION + 5:
+     case XFMEM_SETPROJECTION + 6:
+-      g_vertex_manager->Flush();
++      FLUSHR(264);
+       xf_state_manager.SetProjectionChanged();
+       system.GetGeometryShaderManager().SetProjectionChanged();
+       break;
+ 
+     case XFMEM_SETNUMTEXGENS:  // GXSetNumTexGens
+       if (xfmem.numTexGen.numTexGens != (value & 15))
+-        g_vertex_manager->Flush();
++        FLUSHR(265);
+       break;
+ 
+     case XFMEM_SETTEXMTXINFO:
+@@ -151,7 +154,7 @@
+     case XFMEM_SETTEXMTXINFO + 5:
+     case XFMEM_SETTEXMTXINFO + 6:
+     case XFMEM_SETTEXMTXINFO + 7:
+-      g_vertex_manager->Flush();
++      FLUSHR(266);
+       xf_state_manager.SetTexMatrixInfoChanged(address - XFMEM_SETTEXMTXINFO);
+       break;
+ 
+@@ -163,7 +166,7 @@
+     case XFMEM_SETPOSTMTXINFO + 5:
+     case XFMEM_SETPOSTMTXINFO + 6:
+     case XFMEM_SETPOSTMTXINFO + 7:
+-      g_vertex_manager->Flush();
++      FLUSHR(267);
+       xf_state_manager.SetTexMatrixInfoChanged(address - XFMEM_SETPOSTMTXINFO);
+       break;
+ 
+diff --git a/Source/Core/VideoCommon/XFStateManager.cpp b/Source/Core/VideoCommon/XFStateManager.cpp
+index 98bf98482d..6db3fe0841 100644
+--- a/Source/Core/VideoCommon/XFStateManager.cpp
++++ b/Source/Core/VideoCommon/XFStateManager.cpp
+@@ -9,6 +9,8 @@
+ #include "VideoCommon/VertexManagerBase.h"
+ #include "VideoCommon/XFMemory.h"
+ 
++extern int g_flush_reason;
++
+ void XFStateManager::Init()
+ {
+   // Initialize state tracking variables
+@@ -173,7 +175,7 @@ void XFStateManager::SetTexMatrixChangedA(u32 Value)
+ {
+   if (g_main_cp_state.matrix_index_a.Hex != Value)
+   {
+-    g_vertex_manager->Flush();
++    do { g_flush_reason = 785; g_vertex_manager->Flush(); g_flush_reason = 0x3ff; } while (0);
+     if (g_main_cp_state.matrix_index_a.PosNormalMtxIdx != (Value & 0x3f))
+       m_pos_normal_matrix_changed = true;
+     m_tex_matrices_changed[0] = true;
+@@ -190,7 +192,7 @@ void XFStateManager::SetTexMatrixChangedB(u32 Value)
+ {
+   if (g_main_cp_state.matrix_index_b.Hex != Value)
+   {
+-    g_vertex_manager->Flush();
++    do { g_flush_reason = 786; g_vertex_manager->Flush(); g_flush_reason = 0x3ff; } while (0);
+     m_tex_matrices_changed[1] = true;
+     g_main_cp_state.matrix_index_b.Hex = Value;
+   }

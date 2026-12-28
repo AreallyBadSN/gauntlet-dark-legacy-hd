@@ -1,0 +1,1 @@
+cd "$(dirname "$0")" && x86_64-w64-mingw32-windres setup.rc -O coff -o setup.res && x86_64-w64-mingw32-gcc -O2 -Wall -Wno-misleading-indentation -Wno-unused-result -municode -mwindows -static -s -Imx/include gauntlet-setup.c setup.res -Lmx/lib -llzma -lz -lcomctl32 -lole32 -luuid -lshell32 -lgdi32 -lmsimg32 -ladvapi32 -o maker.exe 2>&1 | grep -E "error|warning" ; ls -la maker.exe

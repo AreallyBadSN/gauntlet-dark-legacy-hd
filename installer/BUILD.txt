@@ -1,0 +1,7 @@
+How to build the installer program (Linux):
+1. apt: gcc-mingw-w64-x86-64, libz-mingw-w64-dev
+2. XZ Utils 5.4.5 (apt source xz-utils), unpacked in xz/:
+   ./configure --host=x86_64-w64-mingw32 --prefix=$PWD/../mx --enable-static --disable-shared --disable-xz --disable-xzdec --disable-lzmadec --disable-lzmainfo --disable-scripts --disable-doc --disable-nls && make install
+3. build.sh makes maker.exe. That is the program for everything:
+   next to a folder "data" it packs that folder into "Gauntlet Dark Legacy HD Setup.exe", with a package inside it installs, as Uninstall.exe it removes.
+Extra: shift.py puts a new program part into an EXE that is already packed.
